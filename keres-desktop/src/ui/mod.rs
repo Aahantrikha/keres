@@ -10,8 +10,6 @@ use iced::{Element, Length};
 
 impl App {
     pub(crate) fn view(&self) -> Element<'_, Message> {
-        // Every text size goes through `theme::sz`, so setting the global
-        // scale here is enough to resize the whole interface.
         theme::set_zoom(self.zoom);
 
         let content = match self.page {
@@ -21,17 +19,17 @@ impl App {
             Page::Security => self.page_security(),
         };
 
-        column![
-            self.navbar(),
+        row![
+            self.sidebar(),
             container(self.status_area(content))
                 .width(Fill)
                 .height(Fill)
-                .padding([14, 16]),
+                .padding([20, 24]),
         ]
         .into()
     }
 
-    fn navbar(&self) -> Element<'_, Message> {
+    fn sidebar(&self) -> Element<'_, Message> {
         let status = match self.notice.last() {
             Some((true, msg)) => text(format!("» {msg}"))
                 .size(theme::sz(10.0))
@@ -42,48 +40,54 @@ impl App {
             None if crate::util::using_legacy_dir() => text("» legacy ~/.krypton data dir")
                 .size(theme::sz(10.0))
                 .color(theme::ACCENT),
-            None => text(short_cwd()).size(theme::sz(10.0)).color(theme::ACCENT),
+            None => text(short_cwd()).size(theme::sz(10.0)).color(theme::FAINT),
         };
-        let zoom = row![
-            btn_tiny("−", Message::ZoomOut),
-            text(format!("{}%", self.zoom))
-                .size(theme::sz(11.0))
-                .color(theme::DIM),
-            btn_tiny("+", Message::ZoomIn),
-            btn_tiny("reset", Message::ZoomReset),
+
+        let zoom = column![
+            text("ZOOM").size(theme::sz(10.0)).color(theme::FAINT),
+            row![
+                btn_tiny("−", Message::ZoomOut),
+                text(format!("{}%", self.zoom))
+                    .size(theme::sz(11.0))
+                    .color(theme::DIM),
+                btn_tiny("+", Message::ZoomIn),
+                btn_tiny("reset", Message::ZoomReset),
+            ]
+            .spacing(4)
+            .align_y(iced::Alignment::Center),
         ]
-        .spacing(4)
-        .align_y(iced::Alignment::Center);
+        .spacing(6);
 
         container(
-            container(
-                row![
-                    text("KERES")
-                        .size(theme::sz(14.0))
-                        .color(theme::ACCENT)
-                        .font(iced::Font {
-                            weight: iced::font::Weight::Bold,
-                            ..theme::MONO
-                        }),
-                    Space::new().width(Length::Fixed(14.0)),
-                    self.nav_tab(Page::Vaults, "vault"),
-                    self.nav_tab(Page::Passwords, "passwords"),
-                    self.nav_tab(Page::Files, "containers"),
-                    self.nav_tab(Page::Security, "security"),
-                    Space::new().width(Fill),
-                    zoom,
-                    Space::new().width(Length::Fixed(12.0)),
-                    status,
-                ]
-                .align_y(iced::Alignment::Center)
-                .spacing(6),
-            )
-            .width(Fill)
-            .padding([8, 12])
-            .style(theme::panel),
+            column![
+                text("KERES")
+                    .size(theme::sz(20.0))
+                    .color(theme::ACCENT)
+                    .font(iced::Font {
+                        weight: iced::font::Weight::Bold,
+                        ..theme::MONO
+                    }),
+                text("encrypted vaults · local first")
+                    .size(theme::sz(10.0))
+                    .color(theme::FAINT),
+                Space::new().height(Length::Fixed(18.0)),
+                self.nav_tab(Page::Vaults, "vault"),
+                self.nav_tab(Page::Passwords, "passwords"),
+                self.nav_tab(Page::Files, "containers"),
+                self.nav_tab(Page::Security, "security"),
+                Space::new().height(Fill),
+                zoom,
+                Space::new().height(Length::Fixed(12.0)),
+                status,
+            ]
+            .spacing(6)
+            .padding(16),
         )
-        .width(Fill)
-        .padding([12, 16])
+        .width(Length::Fixed(
+            (210.0 * theme::zoom_percent() as f32 / 100.0).clamp(210.0, 360.0),
+        ))
+        .height(Fill)
+        .style(theme::sidebar)
         .into()
     }
 
@@ -91,7 +95,8 @@ impl App {
         let active = self.page == page;
         let color = if active { theme::ACCENT } else { theme::DIM };
         button(text(label).size(theme::sz(13.0)).color(color))
-            .padding([7, 14])
+            .padding([10, 14])
+            .width(Fill)
             .style(move |theme, status| theme::nav(active)(theme, status))
             .on_press(Message::Nav(page))
             .into()
@@ -109,6 +114,4 @@ impl App {
         .height(Fill)
         .into()
     }
-
-    // ---------------------------------------------------------------- pages
 }

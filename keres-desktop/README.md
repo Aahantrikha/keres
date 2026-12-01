@@ -58,8 +58,8 @@ cargo clippy --offline --all-targets -- -D warnings
 ## Interface
 
 The navbar has zoom controls (`−`, `+`, `reset`) that scale all text from 80%
-to 300%. The default is 115% for readability. The visual style uses sharp
-corners throughout.
+to 300%. The default is 115% for readability. The visual style uses rounded cards and panels with a warm amber
+accent on a dark slate surface.
 
 Keyboard shortcuts: `Ctrl/Cmd+1..4` switches pages (vault, passwords,
 containers, security), and `Ctrl/Cmd` with `+`, `-`, `0` adjusts or resets the

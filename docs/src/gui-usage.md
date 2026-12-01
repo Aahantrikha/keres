@@ -20,7 +20,7 @@ compatibility contract.
 - Honest security UX: a page that lists the threat model, known limitations,
   and the lack of an independent audit.
 - Readability controls: the navbar scales all text from 80% to 300%, and the
-  visual style uses sharp corners throughout.
+  visual style uses rounded cards and panels with a warm amber accent on a dark slate surface.
 
 The app is focused on storage. The generic symmetric, hash, key, and sign
 pages were removed so the vault, password store, and file containers lead.

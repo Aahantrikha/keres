@@ -3,6 +3,7 @@ use crate::theme;
 use iced::widget::{button, column, container, row, text, text_input, Space};
 use iced::Length::Fill;
 use iced::{Element, Length};
+
 pub(crate) fn panel<'a>(
     title: &'a str,
     content: impl Into<Element<'a, Message>>,
@@ -10,17 +11,24 @@ pub(crate) fn panel<'a>(
     let mut children: Vec<Element<'a, Message>> = Vec::new();
     if !title.is_empty() {
         children.push(panel_head(title));
-        children.push(Space::new().height(Length::Fixed(10.0)).into());
+        children.push(Space::new().height(Length::Fixed(12.0)).into());
     }
     children.push(content.into());
-    container(column(children))
+    container(column(children).spacing(4))
         .style(theme::panel)
-        .padding(18)
+        .padding(20)
         .width(Fill)
 }
 
 pub(crate) fn panel_head<'a>(s: &'a str) -> Element<'a, Message> {
-    text(s).size(theme::sz(11.0)).color(theme::FAINT).into()
+    text(s.to_uppercase())
+        .size(theme::sz(11.0))
+        .color(theme::ACCENT)
+        .font(iced::Font {
+            weight: iced::font::Weight::Bold,
+            ..theme::MONO
+        })
+        .into()
 }
 
 pub(crate) fn field_label<'a>(s: &'a str) -> Element<'a, Message> {
@@ -51,7 +59,7 @@ pub(crate) fn card<'a>(
 ) -> iced::widget::container::Container<'a, Message> {
     container(content)
         .style(theme::card)
-        .padding(12)
+        .padding(14)
         .width(Fill)
 }
 
@@ -64,8 +72,6 @@ pub(crate) fn field<'a>(
         Space::new().height(Length::Fixed(6.0)),
         control.into(),
     ])
-    .style(theme::card)
-    .padding(12)
     .width(Fill)
 }
 
@@ -77,14 +83,20 @@ pub(crate) fn hline<'a>() -> Element<'a, Message> {
 
 pub(crate) fn status_line<'a>(st: &'a PageStatus) -> Element<'a, Message> {
     if st.is_empty() {
-        return Space::new().height(Length::Fixed(20.0)).into();
+        return Space::new().height(Length::Fixed(24.0)).into();
     }
     let color = theme::status_color(st.kind);
-    row![
-        text("● ").size(theme::sz(11.0)).color(color),
-        text(&st.text).size(theme::sz(12.0)).color(color),
-    ]
-    .align_y(iced::Alignment::Center)
+    container(
+        row![
+            text("● ").size(theme::sz(11.0)).color(color),
+            text(&st.text).size(theme::sz(12.0)).color(color),
+        ]
+        .align_y(iced::Alignment::Center)
+        .spacing(6),
+    )
+    .padding([10, 14])
+    .style(theme::card)
+    .width(Fill)
     .into()
 }
 
@@ -97,7 +109,7 @@ pub(crate) fn input<'a>(
     text_input(placeholder, value)
         .on_input(on_input)
         .secure(secure)
-        .padding([9, 12])
+        .padding([10, 12])
         .size(theme::sz(13.0))
         .style(theme::input_style)
 }
@@ -105,7 +117,7 @@ pub(crate) fn input<'a>(
 pub(crate) fn btn_p<'a>(label: &'a str, msg: Message) -> Element<'a, Message> {
     button(text(label).size(theme::sz(13.0)).color(theme::ACCENT_DARK))
         .on_press(msg)
-        .padding([9, 16])
+        .padding([10, 18])
         .style(theme::primary)
         .into()
 }
@@ -113,23 +125,23 @@ pub(crate) fn btn_p<'a>(label: &'a str, msg: Message) -> Element<'a, Message> {
 pub(crate) fn btn_g<'a>(label: &'a str, msg: Message) -> Element<'a, Message> {
     button(text(label).size(theme::sz(13.0)).color(theme::DIM))
         .on_press(msg)
-        .padding([9, 16])
+        .padding([10, 18])
         .style(theme::ghost)
         .into()
 }
 
 pub(crate) fn btn_tiny<'a>(label: &'a str, msg: Message) -> Element<'a, Message> {
-    button(text(label).size(theme::sz(11.0)).color(theme::DIM))
+    button(text(label).size(theme::sz(12.0)).color(theme::DIM))
         .on_press(msg)
-        .padding([5, 10])
+        .padding([6, 12])
         .style(theme::ghost)
         .into()
 }
 
 pub(crate) fn btn_red<'a>(label: &'a str, msg: Message) -> Element<'a, Message> {
-    button(text(label).size(theme::sz(11.0)).color(theme::RED))
+    button(text(label).size(theme::sz(12.0)).color(theme::RED))
         .on_press(msg)
-        .padding([5, 10])
+        .padding([6, 12])
         .style(theme::danger)
         .into()
 }

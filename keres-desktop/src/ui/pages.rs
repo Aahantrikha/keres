@@ -16,15 +16,17 @@ impl App {
         let dashboard: Element<'_, Message> = match &self.vt_status_info {
             Some(st) => column![
                 row![
-                    text(&st.name).size(theme::sz(15.0)).color(theme::TEXT),
-                    Space::new().width(Fill),
-                    text(if st.unlocked { "unlocked" } else { "locked" })
-                        .size(theme::sz(11.0))
-                        .color(if st.unlocked {
-                            theme::GREEN
-                        } else {
-                            theme::ACCENT
+                    text(&st.name)
+                        .size(theme::sz(16.0))
+                        .color(theme::TEXT)
+                        .font(iced::Font {
+                            weight: iced::font::Weight::Bold,
+                            ..theme::MONO
                         }),
+                    Space::new().width(Fill),
+                    container(text(if st.unlocked { "UNLOCKED" } else { "LOCKED" }))
+                        .padding([4, 10])
+                        .style(theme::card),
                 ]
                 .align_y(iced::Alignment::Center),
                 text(st.path.display().to_string())
@@ -45,13 +47,13 @@ impl App {
                         },
                     ),
                 ]
-                .spacing(16),
+                .spacing(8),
             ]
-            .spacing(8)
+            .spacing(10)
             .into(),
             None => column![
                 text("No vault is open")
-                    .size(theme::sz(13.0))
+                    .size(theme::sz(15.0))
                     .color(theme::TEXT),
                 text("Create a vault or unlock one of the vaults on disk below.")
                     .size(theme::sz(11.0))
@@ -89,20 +91,25 @@ impl App {
                     .vt_entries
                     .iter()
                     .map(|(name, display)| {
-                        row![
-                            text(display).size(theme::sz(12.0)).color(theme::TEXT),
-                            Space::new().width(Fill),
-                            btn_tiny("extract", Message::VtExtract(name.clone())),
-                            btn_tiny("replace", Message::VtReplace(name.clone())),
-                            btn_red("rm", Message::VtRemove(name.clone())),
-                        ]
-                        .align_y(iced::Alignment::Center)
-                        .spacing(8)
+                        container(
+                            row![
+                                text(display).size(theme::sz(12.0)).color(theme::TEXT),
+                                Space::new().width(Fill),
+                                btn_tiny("extract", Message::VtExtract(name.clone())),
+                                btn_tiny("replace", Message::VtReplace(name.clone())),
+                                btn_red("rm", Message::VtRemove(name.clone())),
+                            ]
+                            .align_y(iced::Alignment::Center)
+                            .spacing(8),
+                        )
+                        .style(theme::card)
+                        .padding([8, 12])
+                        .width(Fill)
                         .into()
                     })
                     .collect();
-                scrollable(column(rows).spacing(8))
-                    .height(Length::Fixed(180.0))
+                scrollable(column(rows).spacing(6))
+                    .height(Length::Fixed(220.0))
                     .into()
             }
         } else {
@@ -138,6 +145,17 @@ impl App {
         } else {
             Space::new().into()
         };
+
+        let entries_panel = column![
+            row![
+                text("entries").size(theme::sz(11.0)).color(theme::FAINT),
+                Space::new().width(Fill),
+                text(&self.vt_count).size(theme::sz(11.0)).color(theme::DIM),
+            ],
+            entries,
+            entry_actions,
+        ]
+        .spacing(12);
 
         // ------------------------------------------------------------- access
         let migrate: Element<'_, Message> = if self.vt_needs_migration {
@@ -221,7 +239,7 @@ impl App {
                 .style(theme::pick_list_style)
                 .menu_style(theme::menu_style)
                 .text_size(theme::sz(13.0))
-                .padding([8, 12]),
+                .padding([10, 12]),
             ),
             field(
                 "argon2id cost",
@@ -233,7 +251,7 @@ impl App {
                 .style(theme::pick_list_style)
                 .menu_style(theme::menu_style)
                 .text_size(theme::sz(13.0))
-                .padding([8, 12]),
+                .padding([10, 12]),
             ),
             text(
                 "Padding hides exact plaintext sizes at the cost of storage. The KDF cost is stored in the keyslot and inherited by later slot changes."
@@ -252,6 +270,7 @@ impl App {
                     text(&self.vt_recovery_code)
                         .size(theme::sz(12.0))
                         .color(theme::TEXT)
+                        .font(theme::MONO),
                 ),
                 row![btn_tiny("copy code", Message::VtCopyRecovery)].spacing(8),
             ]
@@ -306,13 +325,18 @@ impl App {
                 self.vt_slots
                     .iter()
                     .map(|id| {
-                        row![
-                            text(id).size(theme::sz(11.0)).color(theme::TEXT),
-                            Space::new().width(Fill),
-                            btn_red("revoke", Message::VtRemoveSlot(id.clone())),
-                        ]
-                        .align_y(iced::Alignment::Center)
-                        .spacing(8)
+                        container(
+                            row![
+                                text(id).size(theme::sz(11.0)).color(theme::TEXT),
+                                Space::new().width(Fill),
+                                btn_red("revoke", Message::VtRemoveSlot(id.clone())),
+                            ]
+                            .align_y(iced::Alignment::Center)
+                            .spacing(8),
+                        )
+                        .style(theme::card)
+                        .padding([6, 10])
+                        .width(Fill)
                         .into()
                     })
                     .collect::<Vec<Element<'_, Message>>>(),
@@ -398,53 +422,28 @@ impl App {
         .spacing(10);
 
         let body = column![
-            container(
-                row![
-                    panel("dashboard", dashboard).width(Fill).height(Fill),
-                    panel(
-                        "entries",
-                        column![
-                            row![
-                                text("entries").size(theme::sz(11.0)).color(theme::FAINT),
-                                Space::new().width(Fill),
-                                text(&self.vt_count).size(theme::sz(11.0)).color(theme::DIM),
-                            ],
-                            entries,
-                            entry_actions,
-                        ]
-                        .spacing(12)
-                    )
-                    .width(Fill)
-                    .height(Fill),
+            row![
+                column![
+                    panel("dashboard", dashboard).width(Fill),
+                    panel("open or create", access).width(Fill),
+                    panel("create options", create_options).width(Fill),
                 ]
                 .spacing(16)
-                .align_y(iced::Alignment::Center),
-            )
-            .height(Length::Fixed(300.0)),
-            container(
-                row![
-                    panel("open or create", access).width(Fill).height(Fill),
-                    panel("create options", create_options)
-                        .width(Fill)
-                        .height(Fill),
+                .width(Fill),
+                column![
+                    panel("entries", entries_panel).width(Fill),
+                    panel("recovery kit", recovery).width(Fill),
+                    panel("keyslots", keyslots).width(Fill),
+                    panel("rotate & erase", advanced).width(Fill),
                 ]
                 .spacing(16)
-                .align_y(iced::Alignment::Center),
-            )
-            .height(Length::Fixed(260.0)),
-            container(
-                row![
-                    panel("recovery kit", recovery).width(Fill).height(Fill),
-                    panel("keyslots", keyslots).width(Fill).height(Fill),
-                ]
-                .spacing(16)
-                .align_y(iced::Alignment::Center),
-            )
-            .height(Length::Fixed(260.0)),
-            panel("rotate & erase", advanced),
+                .width(Fill),
+            ]
+            .spacing(16)
+            .align_y(iced::Alignment::Start),
             status_line(&self.vt_status),
         ]
-        .spacing(14);
+        .spacing(16);
 
         page_root(self.page.title(), self.page.epigraph(), body)
     }
@@ -456,16 +455,15 @@ impl App {
             column![
                 panel(
                     "passphrase",
-                    column![card(input(
+                    field(
                         "passphrase",
-                        &self.fl_password,
-                        Message::FlPassword,
-                        true
-                    )),]
+                        input("passphrase", &self.fl_password, Message::FlPassword, true),
+                    ),
                 ),
                 panel(
                     "input",
-                    column![card(
+                    field(
+                        "path to plaintext or container",
                         row![
                             input(
                                 "path to plaintext or container",
@@ -477,12 +475,13 @@ impl App {
                             btn_tiny("browse…", Message::FlPickInput),
                         ]
                         .align_y(iced::Alignment::Center)
-                        .spacing(8)
-                    ),]
+                        .spacing(8),
+                    ),
                 ),
                 panel(
                     "output",
-                    column![card(
+                    field(
+                        "output path (optional)",
                         row![
                             input(
                                 "output path (optional)",
@@ -494,8 +493,8 @@ impl App {
                             btn_tiny("browse…", Message::FlPickOutput),
                         ]
                         .align_y(iced::Alignment::Center)
-                        .spacing(8)
-                    ),]
+                        .spacing(8),
+                    ),
                 ),
                 row![
                     btn_p("seal file", Message::FlEncrypt),
@@ -504,7 +503,7 @@ impl App {
                 .spacing(8),
                 status_line(&self.fl_status),
             ]
-            .spacing(14),
+            .spacing(16),
         )
     }
 
@@ -522,22 +521,27 @@ impl App {
                     .pw_entries
                     .iter()
                     .map(|(entry, display, username)| {
-                        row![
-                            text(display).size(theme::sz(12.0)).color(theme::TEXT),
-                            text(format!(" · {username}"))
-                                .size(theme::sz(11.0))
-                                .color(theme::DIM),
-                            Space::new().width(Fill),
-                            btn_tiny("copy", Message::PwCopy(entry.clone())),
-                            btn_red("rm", Message::PwRemove(entry.clone())),
-                        ]
-                        .align_y(iced::Alignment::Center)
-                        .spacing(8)
+                        container(
+                            row![
+                                text(display).size(theme::sz(12.0)).color(theme::TEXT),
+                                text(format!(" · {username}"))
+                                    .size(theme::sz(11.0))
+                                    .color(theme::DIM),
+                                Space::new().width(Fill),
+                                btn_tiny("copy", Message::PwCopy(entry.clone())),
+                                btn_red("rm", Message::PwRemove(entry.clone())),
+                            ]
+                            .align_y(iced::Alignment::Center)
+                            .spacing(8),
+                        )
+                        .style(theme::card)
+                        .padding([8, 12])
+                        .width(Fill)
                         .into()
                     })
                     .collect();
-                scrollable(column(rows).spacing(8))
-                    .height(Length::Fixed(180.0))
+                scrollable(column(rows).spacing(6))
+                    .height(Length::Fixed(220.0))
                     .into()
             }
         } else {
@@ -605,13 +609,12 @@ impl App {
                                     &self.pw_generated
                                 })
                                 .size(theme::sz(12.0))
-                                .color(
-                                    if self.pw_generated.is_empty() {
-                                        theme::FAINT
-                                    } else {
-                                        theme::TEXT
-                                    }
-                                )
+                                .color(if self.pw_generated.is_empty() {
+                                    theme::FAINT
+                                } else {
+                                    theme::TEXT
+                                })
+                                .font(theme::MONO),
                             ),
                         ]
                         .spacing(12)
@@ -638,7 +641,7 @@ impl App {
                 panel("entries", column![card(entries)]),
                 status_line(&self.pw_status),
             ]
-            .spacing(14),
+            .spacing(16),
         )
     }
 
@@ -738,20 +741,21 @@ impl App {
             self.page.title(),
             self.page.epigraph(),
             column![
-                container(
-                    row![
-                        panel("versions", versions).width(Fill).height(Fill),
-                        panel("audit status", audit).width(Fill).height(Fill),
-                    ]
-                    .spacing(16)
-                    .align_y(iced::Alignment::Center),
-                )
-                .height(Length::Fixed(200.0)),
-                panel("security goals", guarantees),
-                panel("known limitations", limitations),
+                row![
+                    panel("versions", versions).width(Fill).height(Fill),
+                    panel("audit status", audit).width(Fill).height(Fill),
+                ]
+                .spacing(16)
+                .align_y(iced::Alignment::Start),
+                row![
+                    panel("security goals", guarantees).width(Fill),
+                    panel("known limitations", limitations).width(Fill),
+                ]
+                .spacing(16)
+                .align_y(iced::Alignment::Start),
                 panel("what this application does", app),
             ]
-            .spacing(14),
+            .spacing(16),
         )
     }
 }
@@ -766,11 +770,16 @@ fn trust_item<'a>(title: impl Into<String>, body: impl Into<String>) -> Element<
 }
 
 fn stat<'a>(label: &'a str, value: String) -> Element<'a, Message> {
-    column![
-        text(label).size(theme::sz(10.0)).color(theme::FAINT),
-        text(value).size(theme::sz(13.0)).color(theme::TEXT),
-    ]
-    .spacing(2)
+    container(
+        column![
+            text(label).size(theme::sz(10.0)).color(theme::FAINT),
+            text(value).size(theme::sz(13.0)).color(theme::TEXT),
+        ]
+        .spacing(2),
+    )
+    .style(theme::card)
+    .padding([8, 10])
+    .width(Fill)
     .into()
 }
 
@@ -780,18 +789,19 @@ fn page_root<'a>(
     content: impl Into<Element<'a, Message>>,
 ) -> Element<'a, Message> {
     column![
-        row![
-            text("❯").size(theme::sz(16.0)).color(theme::ACCENT),
-            text(title).size(theme::sz(19.0)).color(theme::TEXT),
-        ]
-        .align_y(iced::Alignment::Center)
-        .spacing(8),
+        text(title)
+            .size(theme::sz(24.0))
+            .color(theme::TEXT)
+            .font(iced::Font {
+                weight: iced::font::Weight::Bold,
+                ..theme::MONO
+            }),
         text(epigraph).size(theme::sz(12.0)).color(theme::DIM),
-        Space::new().height(Length::Fixed(12.0)),
+        Space::new().height(Length::Fixed(4.0)),
         hline(),
-        Space::new().height(Length::Fixed(18.0)),
+        Space::new().height(Length::Fixed(16.0)),
         content.into(),
     ]
-    .padding(24)
+    .padding([8, 4])
     .into()
 }
