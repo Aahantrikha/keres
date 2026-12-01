@@ -247,7 +247,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           archive="keres-desktop-${RELEASE_TAG}-${TARGET}.tar.gz"
-          tar -C "target/${TARGET}/release" -czf "dist/${archive}" keres-desktop
+          tar -C "keres-desktop/target/${TARGET}/release" -czf "dist/${archive}" keres-desktop
           ( cd dist && sha256sum "${archive}" > "${archive}.sha256" )
 
       - name: Package (Windows)
@@ -258,7 +258,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           $archive = "keres-desktop-$env:RELEASE_TAG-$env:TARGET.zip"
-          Compress-Archive -Path "target/$env:TARGET/release/keres-desktop.exe" -DestinationPath "dist/$archive"
+          Compress-Archive -Path "keres-desktop/target/$env:TARGET/release/keres-desktop.exe" -DestinationPath "dist/$archive"
           $hash = (Get-FileHash "dist/$archive" -Algorithm SHA256).Hash.ToLower()
           "$hash  $archive" | Set-Content "dist/$archive.sha256"
 
