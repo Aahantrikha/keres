@@ -8,6 +8,8 @@ The GUI lives in its own Cargo workspace and is excluded from the library
 workspace, so `cargo test --workspace` in the repository root stays fast and
 portable.
 
+![Keres Desktop Preview](keres-desktop-preview.png)
+
 ## What it demonstrates
 
 - **Vault lifecycle.** Create, unlock, lock, inspect, verify, migrate a legacy
