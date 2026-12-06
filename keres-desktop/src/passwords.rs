@@ -1,7 +1,13 @@
 use std::path::PathBuf;
 
-use keres::Result;
-use keres::Vault;
+use keres::{Error, Result, Vault};
+
+pub(crate) fn require_new_passphrase(passphrase: &str) -> Result<()> {
+    if passphrase.trim().is_empty() {
+        return Err(Error::Operation("new passphrase must not be blank".into()));
+    }
+    Ok(())
+}
 
 pub struct PasswordsStore {
     pub path: PathBuf,
@@ -37,6 +43,7 @@ fn sanitize_name(name: &str) -> String {
 }
 
 pub fn create(session: &mut PasswordsStore, password: &str) -> Result<String> {
+    require_new_passphrase(password)?;
     let mut vault = Vault::new(session.path.clone());
     vault.init(password)?;
     session.vault = Some(vault);
@@ -102,6 +109,7 @@ pub fn save_entry(
     username: &str,
     password: &str,
 ) -> Result<String> {
+    require_new_passphrase(password)?;
     let vault = session.vault.as_mut().ok_or(keres::Error::VaultLocked)?;
     let clean = sanitize_name(name);
     let entry_name = format!("{clean}.txt");
@@ -138,4 +146,26 @@ pub fn generate(length: usize, symbols: bool) -> Result<String> {
         out.push(charset[(b as usize) % charset.len()] as char);
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_passphrases_must_contain_a_non_whitespace_character() {
+        assert!(require_new_passphrase("").is_err());
+        assert!(require_new_passphrase(" \t").is_err());
+        assert!(require_new_passphrase(" phrase with spaces ").is_ok());
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("passwords");
+        let mut store = PasswordsStore {
+            path: path.clone(),
+            vault: None,
+        };
+        assert!(create(&mut store, " ").is_err());
+        assert!(!path.exists());
+        assert!(store.vault.is_none());
+    }
 }

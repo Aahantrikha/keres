@@ -315,6 +315,9 @@ impl Vault {
     /// Serializes and atomically replaces `vault.config`.
     fn write_config(&self, config: &VaultConfig) -> Result<()> {
         let json = serde_json::to_string_pretty(config).map_err(|_| Error::InvalidVault)?;
+        if json.len() as u64 > MAX_CONFIG_LEN {
+            return Err(Error::Operation("vault config exceeds the size limit".into()));
+        }
         crate::fsutil::atomic_write(&self.config_path(), json.as_bytes())
     }
 
@@ -2089,5 +2092,23 @@ mod tests {
 
         let err = vault.keyslots().unwrap_err();
         assert!(matches!(err, Error::InvalidVault));
+    }
+
+    #[test]
+    fn oversized_config_write_preserves_the_existing_config() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut vault = Vault::new(tmp.path().join("vault"));
+        vault.init("pw").unwrap();
+        let config_path = vault.config_path();
+        let original = fs::read(&config_path).unwrap();
+        let mut value: serde_json::Value = serde_json::from_slice(&original).unwrap();
+        value["slots"][0]["id"] = serde_json::Value::String("a".repeat(MAX_CONFIG_LEN as usize));
+        let oversized = VaultConfig::parse(&value.to_string()).unwrap();
+
+        assert!(matches!(
+            vault.write_config(&oversized),
+            Err(Error::Operation(_))
+        ));
+        assert_eq!(fs::read(config_path).unwrap(), original);
     }
 }
